@@ -66,8 +66,7 @@ set diffopt+=inline:char
 set list listchars+=tab:>-,trail:#
 set iminsert=1 " see |mapmode-l|
 lnoremap <C-Space> <C-K> <Space>
-lnoremap <C-_> <C-K>NY| " for Vim
-lnoremap <C--> <C-K>NY| " for Neovim
+lnoremap <C-_> <C-K>NY
 lnoremap <C-/> <C-K>-N
 lnoremap <C-,> <C-K>-M
 lnoremap <C-.> <C-K>,.
@@ -154,17 +153,6 @@ autocmd User NonAscii silent! syntax clear nonascii |
       \ execute 'syntax match nonascii /'.s:overlongs.'/ containedin=ALL'
 autocmd ColorScheme * highlight! link nonascii Underlined
 
-" unmap Neovim's backward-incompatible junk
-silent! nunmap Y
-silent! xunmap @
-silent! xunmap Q
-silent! iunmap <C-U>
-silent! iunmap <C-W>
-silent! autocmd LspAttach * silent! nunmap <buffer> K
-for map in ['grn', 'grr', 'gra', 'gri', 'grt', ']d', '[d', ']D', '[D', '<C-W>d']
-  silent! execute 'nunmap' map| " how fucking dare you
-endfor
-
 " key binding tweaks
 set notimeout
 set ignorecase infercase
@@ -173,9 +161,7 @@ set switchbuf=uselast " Neovim default
 set nrformats-=octal nrformats+=unsigned " so <C-A> and <C-X> work on YYYY-MM-DD
 set formatoptions=q " no smarts please
 set matchpairs+=<:>
-nnoremap <C-W><C--> <C-W><C-_>| " for Neovim
 nnoremap g= g+| " g=g=g= is less awkward than g+g+g+
-autocmd FileType help silent! nunmap <buffer> g==| " shadow Neovim's g== mapping
 nnoremap gK @='ddkPJ'<CR>| " join lines but reversed. @= so [count] works
 xnoremap gK <Esc><Cmd>keeppatterns '<,'>-global/$/normal! ddpkJ<CR>
 nnoremap <S-Del> a<Del><Esc>| " delete character after the cursor
@@ -192,13 +178,11 @@ xnoremap <expr> Q '@'.g:reg_recorded
 " application when you only meant to delete the |WORD| before the cursor
 noremap! <C-Q> <Cmd>let isk=&isk<Bar>set isk=^32,^9
       \ <CR><C-W><Cmd>let &isk=isk<CR>| " delete the |WORD| before the cursor
-silent! set cpoptions-=z " for Vim
-silent! set cpoptions-=_ " for Neovim
+silent! set cpoptions-=z
 set nojoinspaces nostartofline " Neovim default
 set shiftwidth=2 expandtab nosmarttab softtabstop=0 " no smarts please.
 set noautoindent nosmartindent nocindent indentexpr= " see |C-indenting|
 inoremap <S-Tab> <Cmd>let sts=&sts<Bar>let &sts=&ts<CR><BS><Cmd>let &sts=sts<CR>
-silent! iunmap <C-S>| " Neovim default mapping; clashes with vim-surround
 Plug 'Bricktech2000/jumptree.vim'
 Plug 'tpope/vim-commentary'
 Plug 'tpope/vim-unimpaired'
