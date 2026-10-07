@@ -19,10 +19,12 @@ set synmaxcol=0 " no limit
 set undolevels=1000000
 set chistory=100 lhistory=100 " max values
 set maxsearchcount=9999 " max value
+silent! set nomodelinestrict " :(
 
 " system
 set noshelltemp
 set noswapfile updatetime=100
+autocmd FileChangedShell * : " avoid the prompt. see |timestamps|
 set fileformat=unix nofixeol " see |'fileformats'| |file-formats| |eol-and-eof|
 set sessionoptions+=unix,slash viewoptions+=unix,slash
 set shell=sh " always use the standard shell
@@ -73,6 +75,7 @@ lnoremap <C-`> <C-K>'6
 lnoremap <C-'> <C-K>'9
 lnoremap <C-9> <C-K>"6
 lnoremap <C-0> <C-K>"9
+digraphs f%    981 " U+03D5 GREEK PHI SYMBOL
 digraphs NY   8209 " U+2011 NON-BREAKING HYPHEN
 digraphs Ke   8490 " U+212A KELVIN SIGN
 digraphs \|-  8866 " U+22A2 RIGHT TACK
@@ -89,6 +92,10 @@ digraphs //  10744 " U+29F8 BIG SOLIDUS
 digraphs \\  10745 " U+29F9 BIG REVERSE SOLIDUS
 digraphs [[  10214 " U+27E6 MATHEMATICAL LEFT WHITE SQUARE BRACKET
 digraphs ]]  10215 " U+27E7 MATHEMATICAL RIGHT WHITE SQUARE BRACKET
+digraphs <(  10216 " U+27E8 MATHEMATICAL LEFT ANGLE BRACKET
+digraphs )>  10217 " U+27E9 MATHEMATICAL RIGHT ANGLE BRACKET
+digraphs <{  10218 " U+27EA MATHEMATICAL LEFT DOUBLE ANGLE BRACKET
+digraphs }>  10219 " U+27EB MATHEMATICAL RIGHT DOUBLE ANGLE BRACKET
 digraphs {{  10627 " U+2983 LEFT WHITE CURLY BRACKET
 digraphs }}  10628 " U+2984 RIGHT WHITE CURLY BRACKET
 digraphs ((  10629 " U+2985 LEFT WHITE PARENTHESIS
@@ -140,9 +147,9 @@ let s:overlongs = flatten(map(range(0x01, 0x7f), {_,c -> [
       \ eval(printf('"\xe0\x%02x\x%02x"', 0x80+c/0x40, 0x80+c%0x40)),
       \ ]}))
 let s:overlongs = '\%#=2\%('.join(s:overlongs,'\|').'\)'
-autocmd VimEnter,BufRead * doautocmd Syntax
-autocmd BufNew * autocmd BufEnter * ++once doautocmd Syntax
-autocmd Syntax * silent! syntax clear nonascii |
+autocmd VimEnter,BufRead,Syntax * doautocmd User NonAscii
+autocmd BufNew * autocmd BufEnter * ++once doautocmd User NonAscii
+autocmd User NonAscii silent! syntax clear nonascii |
       \ syntax match nonascii /[^\x00-\x7f]/ containedin=ALL |
       \ execute 'syntax match nonascii /'.s:overlongs.'/ containedin=ALL'
 autocmd ColorScheme * highlight! link nonascii Underlined
@@ -161,20 +168,21 @@ endfor
 " key binding tweaks
 set notimeout
 set ignorecase infercase
-set complete-=i switchbuf=uselast " Neovim default
-set nrformats-=octal nrformats+=unsigned " so <C-A> and <C-X> work on dates
+set complete=. " behave like |compl-current| to avoid performance issues (sad)
+set switchbuf=uselast " Neovim default
+set nrformats-=octal nrformats+=unsigned " so <C-A> and <C-X> work on YYYY-MM-DD
 set formatoptions=q " no smarts please
 set matchpairs+=<:>
 nnoremap <C-W><C--> <C-W><C-_>| " for Neovim
 nnoremap g= g+| " g=g=g= is less awkward than g+g+g+
 autocmd FileType help silent! nunmap <buffer> g==| " shadow Neovim's g== mapping
-nnoremap gK @='ddkPJ'<CR>| " join lines but reversed. `@=` so [count] works
+nnoremap gK @='ddkPJ'<CR>| " join lines but reversed. @= so [count] works
 xnoremap gK <Esc><Cmd>keeppatterns '<,'>-global/$/normal! ddpkJ<CR>
 nnoremap <S-Del> a<Del><Esc>| " delete character after the cursor
 noremap! <S-Del> <Cmd>let ww=&ww<Bar>set ww=[,]
       \ <CR><Right><Del><Left><Cmd>let &ww=ww<CR>
 let g:reg_recorded = '' " same idea as Neovim's reg_recorded()
-autocmd KeyInputPre * if v:char ==# 'q' && reg_recording() != '' |
+autocmd KeyInputPre * if reg_recording() != '' |
       \ let g:reg_recorded = reg_recording() | endif
 nnoremap <expr> Q '@'.g:reg_recorded
 xnoremap <expr> Q '@'.g:reg_recorded
@@ -187,8 +195,8 @@ noremap! <C-Q> <Cmd>let isk=&isk<Bar>set isk=^32,^9
 silent! set cpoptions-=z " for Vim
 silent! set cpoptions-=_ " for Neovim
 set nojoinspaces nostartofline " Neovim default
-set expandtab nosmarttab softtabstop=0 " no smarts please. (to indent use <C-T>)
-set autoindent shiftwidth=2
+set shiftwidth=2 expandtab nosmarttab softtabstop=0 " no smarts please.
+set noautoindent nosmartindent nocindent indentexpr= " see |C-indenting|
 inoremap <S-Tab> <Cmd>let sts=&sts<Bar>let &sts=&ts<CR><BS><Cmd>let &sts=sts<CR>
 silent! iunmap <C-S>| " Neovim default mapping; clashes with vim-surround
 Plug 'Bricktech2000/jumptree.vim'
@@ -211,10 +219,20 @@ inoremap <silent> <C-R><C-T> <C-R>=strftime('%T')<CR>
 " remapping : to a non-shifted key like , increases the entropy of my key
 " presses by 0.17 bits (from 2.89 bits to 3.06 bits). I chose , instead of ;
 " because I also use ; a lot. and also ;/: fits well with n/N f/F t/T //?
-noremap <expr> q reg_recording() != '' ? 'q' :
-      \ 'q'.substitute(getcharstr(-1, {'cursor': 'keep'}), ',', ':', '')
 noremap , :|noremap : ,|noremap <C-W>, <C-W>:|tnoremap <C-W>, <C-W>:
-sunmap q|sunmap ,|sunmap :|sunmap <C-W>,
+sunmap ,|sunmap :|sunmap <C-W>,
+let s:was_q = 0 " shennanigans to get q, to work as transparently as possible
+autocmd KeyInputPre [nv]* if s:was_q && v:char == ',' | let v:char = ':' | endif
+autocmd KeyInputPre [nv]* let s:was_q = v:char ==# 'q' && reg_recording() == ''
+" , at the |hit-enter-prompt| should enter command-line mode without a redraw.
+" with the maps above , redraws then behaves like |:| while : skips redraw then
+" behaves like |,|. it's all backward. the problem is that wait_return() in
+" message.c decides whether to redraw based on the value of the character BEFORE
+" it gets mapped. but by chance, it decides whether to redraw based on the value
+" AFTER KeyInputPre while the character it puts back into the typeahead buffer
+" is the one BEFORE KeyInputPre. so it all works out and we can use KeyInputPre
+" to fix things up.
+autocmd KeyInputPre r if v:char == ',' | let v:char = ':' | endif
 " make ctrl+scroll move through time instead of space. https://xkcd.com/1806/
 nnoremap <C-ScrollWheelUp>    u
 nnoremap <C-ScrollWheelDown>  <C-R>
@@ -241,7 +259,7 @@ vmap <silent> <C-W><C-G><C-F> <C-W>g<C-F>
 set ignorecase smartcase hlsearch incsearch
 set wildmenu wildoptions=pum wildignorecase path+=** " :fin as fuzzy finder
 set grepprg=ltrep\ -Hnk    " verbatim from LTRE/ltrep/grepprg.vim
-set grepformat=%f:%l:%c:%m " this too
+set grepformat=%f:%l:%c:%m " ditto
 noremap <C-L> <Cmd>nohlsearch<Bar>normal! <C-L><CR>
 Plug 'Bricktech2000/c_CTRL-O.vim'
 cnoremap <Plug>Pat <C-R>=substitute(escape(@", '/\\'), '\n', '\\n', 'g')<CR>
@@ -249,12 +267,6 @@ nnoremap  <C-8> :lvimgrep/\V\<<C-R><C-W>\>/g**
 nnoremap g<C-8> :lvimgrep/\V\(<C-R><C-W>\)/g**| " need parens |c_CTRL-R_CTRL-W|
 xnoremap  <C-8> y:lvimgrep/\V\<<Plug>Pat\>/g**
 xnoremap g<C-8> y:lvimgrep/\V\(<Plug>Pat\)/g**
-xnoremap <silent>  * y/\V\<<Plug>Pat\><CR>
-xnoremap <silent> g* y/\V\(<Plug>Pat\)<CR>
-xnoremap <silent>  # y?\V\<<Plug>Pat\><CR>
-xnoremap <silent> g# y?\V\(<Plug>Pat\)<CR>
-xnoremap <silent> gd ym':keepjumps normal! [[/\V\(<Plug>Pat\)<C-V><CR><CR>zz
-xnoremap <silent> gD ym':keepjumps normal! go/\V\(<Plug>Pat\)<C-V><CR><CR>zz
 
 " integrations
 
@@ -280,7 +292,8 @@ autocmd KeyInputPre [^r]* if !empty(g:keycap) | call timer_start(0, {->execute('
 " filetypes
 
 " don't overwrite my stuff please
-autocmd FileType * setlocal fo< mps< ts< sts< sw< et< " tw< isk< isf< kp<
+autocmd FileType * setlocal fo< mps< ts< sts< sw< et< " tw< isk< isf& kp=
+autocmd FileType * setlocal ai< si< cin< inde<
 autocmd User Dummy " dummy event to re-run modeline. see |<nomodeline>|
 autocmd FileType * doautocmd User Dummy
 
@@ -297,7 +310,7 @@ let g:markdown_fenced_languages = ['mermaid', 'rust', 'c', 'python', 'haskell',
       \ 'sh', 'vim', 'diff', 'bnf']
 " percent-encoding substitution below is based on the one from |substitute()|
 autocmd FileType markdown setlocal includeexpr
-      \=substitute(v:fname,'%\\(\\x\\x\\)\\\|#.*',{m->nr2char('0x'.m[1])},'g')
+      \ =substitute(v:fname,'%\\(\\x\\x\\)\\\|#.*',{m->nr2char('0x'.m[1])},'g')
 autocmd FileType markdown setlocal suffixesadd=.md " [[wikilinks]]
 autocmd FileType markdown setlocal comments= " for gd and gD to work in lists
 autocmd Syntax markdown syntax match Todo '#todo\|#xxx\|#note'
