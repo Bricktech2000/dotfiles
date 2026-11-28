@@ -8,7 +8,7 @@
 
   swapDevices = [ {
     device = "/var/lib/swapfile";
-    size = 16*1024; # MB
+    size = 24*1024; # MB
   } ];
 
   boot.loader.systemd-boot.enable = true;

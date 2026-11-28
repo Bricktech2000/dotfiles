@@ -181,9 +181,10 @@ noremap! <C-Q> <Cmd>let isk=&isk<Bar>set isk=^32,^9
 silent! set cpoptions-=z
 set nojoinspaces nostartofline " Neovim default
 set shiftwidth=2 expandtab nosmarttab softtabstop=0 " no smarts please.
+" don't set indentexpr=-1 because S<C-T><Esc> and friends won't keep the indent
+" from your <C-T>. see |'autoindent'| and `did_ai` in globals.h
 set noautoindent nosmartindent nocindent indentexpr= " see |C-indenting|
 inoremap <S-Tab> <Cmd>let sts=&sts<Bar>let &sts=&ts<CR><BS><Cmd>let &sts=sts<CR>
-Plug 'Bricktech2000/jumptree.vim'
 Plug 'tpope/vim-commentary'
 Plug 'tpope/vim-unimpaired'
 let g:unimpaired_colorcolumn = '+0' " color the last column, not the one past it
@@ -204,7 +205,7 @@ inoremap <silent> <C-R><C-T> <C-R>=strftime('%T')<CR>
 " presses by 0.17 bits (from 2.89 bits to 3.06 bits). I chose , instead of ;
 " because I also use ; a lot. and also ;/: fits well with n/N f/F t/T //?
 noremap , :|noremap : ,|noremap <C-W>, <C-W>:|tnoremap <C-W>, <C-W>:
-sunmap ,|sunmap :|sunmap <C-W>,
+sunmap ,|sunmap :|sunmap <C-W>,|tnoremap <C-W><C-W> <C-W><C-W>
 let s:was_q = 0 " shennanigans to get q, to work as transparently as possible
 autocmd KeyInputPre [nv]* if s:was_q && v:char == ',' | let v:char = ':' | endif
 autocmd KeyInputPre [nv]* let s:was_q = v:char ==# 'q' && reg_recording() == ''
@@ -217,6 +218,14 @@ autocmd KeyInputPre [nv]* let s:was_q = v:char ==# 'q' && reg_recording() == ''
 " is the one BEFORE KeyInputPre. so it all works out and we can use KeyInputPre
 " to fix things up.
 autocmd KeyInputPre r if v:char == ',' | let v:char = ':' | endif
+" remapping :w<CR> to a single keystroke like <Esc> increases the entropy of
+" my key presses by another 0.16 bits (from 3.06 bits to 3.22 bits). for some
+" reason, mapping <Esc> before the |kitty-keyboard-protocol| starts up maps
+" <C-[> but not <Esc>, but we can fix that up with a delay. also we can't rely
+" on v:register because it doesn't differentiate between specifying no register
+" and specifying the register given by 'clipboard', so instead we use state('o')
+call timer_start(100, {->execute("nnoremap <expr> <Esc> !v:count &&
+      \ empty(state('o')) ? '<Cmd>write<CR>' : '<Esc>'")}, {'repeat': 10})
 " make ctrl+scroll move through time instead of space. https://xkcd.com/1806/
 nnoremap <C-ScrollWheelUp>    u
 nnoremap <C-ScrollWheelDown>  <C-R>
@@ -242,15 +251,15 @@ vmap <silent> <C-W><C-G><C-F> <C-W>g<C-F>
 " all things search
 set ignorecase smartcase hlsearch incsearch
 set wildmenu wildoptions=pum wildignorecase path+=** " :fin as fuzzy finder
-set grepprg=ltrep\ -Hnk    " verbatim from LTRE/ltrep/grepprg.vim
+set grepprg=ltrep\ -Hnk    " verbatim from LTRE/LTREP/grepprg.vim
 set grepformat=%f:%l:%c:%m " ditto
 noremap <C-L> <Cmd>nohlsearch<Bar>normal! <C-L><CR>
 Plug 'Bricktech2000/c_CTRL-O.vim'
 cnoremap <Plug>Pat <C-R>=substitute(escape(@", '/\\'), '\n', '\\n', 'g')<CR>
-nnoremap  <C-8> :lvimgrep/\V\<<C-R><C-W>\>/g**
-nnoremap g<C-8> :lvimgrep/\V\(<C-R><C-W>\)/g**| " need parens |c_CTRL-R_CTRL-W|
-xnoremap  <C-8> y:lvimgrep/\V\<<Plug>Pat\>/g**
-xnoremap g<C-8> y:lvimgrep/\V\(<Plug>Pat\)/g**
+nnoremap Z* :lvimgrep/\V\<<C-R><C-W>\>/g**
+nnoremap z* :lvimgrep/\V\(<C-R><C-W>\)/g**| " parens needed. |c_CTRL-R_CTRL-W|
+xnoremap Z* y:lvimgrep/\V\<<Plug>Pat\>/g**
+xnoremap z* y:lvimgrep/\V\(<Plug>Pat\)/g**
 
 " integrations
 

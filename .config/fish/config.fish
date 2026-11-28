@@ -50,9 +50,8 @@ set -x EXA_COLORS "da=37:uu=1;37:sn=37:sb=37:lp=1;37:ur=1;37:uw=1;37:ux=1;37:ue=
 # Git
 alias d='git diff --no-prefix'
 alias D='git diff --no-prefix --staged'
-alias w='git diff --no-prefix --word-diff'
-alias W='git diff --no-prefix --word-diff --staged'
 alias s='git status --short'
+alias w='git show'
 alias a='git add'
 alias A='git fetch --all --prune'
 alias m='git commit -m'
@@ -67,7 +66,7 @@ alias k='git checkout'
 alias b='git branch'
 alias B='git rebase'
 alias t='git stash push --include-untracked'
-alias T='git stash pop'
+alias T='git stash pop --index'
 alias M='git blame --color-by-age --date=relative -w -C -C'
 
 # trash-cli
@@ -98,7 +97,7 @@ end
 # misc
 alias date='date --iso-8601=seconds'
 alias less='less --QUIET --no-vbell --ignore-case --incsearch --search-options=W' # '--ignore-case' is smartcase
-set -x PAGER less --QUIET --no-vbell --ignore-case --incsearch --search-options=W
+set -x PAGER less --QUIET --no-vbell --ignore-case --incsearch --search-options=W # keep in sync with kitty.conf
 alias dot='git --git-dir=$HOME/dotfiles/ --work-tree=$HOME'
 function dbless; ~/.bin/dbless (cat ~/.bin/token) $argv | Y &> /dev/null; end
 function no-shit # example usage: no-shit gcc -O2 file.c

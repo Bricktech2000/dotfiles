@@ -4,11 +4,12 @@
   services.xserver = {
     xkb.layout = "us";
     xkb.variant = "dvorak";
-    xkb.options = "caps:swapescape";
+    # right Alt on full-size keyboards is where right Ctrl is on laptop keyboards
+    xkb.options = "caps:swapescape,ctrl:ralt_rctrl";
     autoRepeatDelay = 200; # 200 ms
     autoRepeatInterval = 10; # 100 Hz
   };
-  console.useXkbConfig = true; # dvorak and swapescape
+  console.useXkbConfig = true; # dvorak and ralt_rctrl and swapescape
 
   services.xserver.desktopManager.gnome.sessionPath = [
     pkgs.gnomeExtensions.just-perfection # TODO does not seem to work
@@ -102,6 +103,7 @@
       htop
       eza # exa fork
       pv
+      rr
       # graphical
       logisim-evolution
       protonvpn-gui
